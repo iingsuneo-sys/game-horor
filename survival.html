@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070d18">
+<title>SURVIVAL - Bertahan Sampai Pagi</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#070d18;font-family:Arial,Helvetica,sans-serif;color:#dfe7f5;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+button{font-family:inherit;cursor:pointer}
+
+/* ===== HUD ===== */
+#hud{position:fixed;top:10px;left:10px;background:rgba(8,12,24,.72);padding:9px 13px;border-radius:14px;z-index:5;line-height:1.5;font-size:13.5px;backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,.14)}
+#hud .t{font-size:16px;font-weight:bold;letter-spacing:3px;color:#ffb45c}
+#hud .row{display:flex;gap:6px;align-items:center}
+#hud b{color:#ffd98c}
+#hearts{display:flex;gap:4px;margin:5px 0 3px}
+#hearts svg{width:19px;height:19px;fill:#ff4d5e;filter:drop-shadow(0 0 4px rgba(255,77,94,.55));transition:fill .3s}
+#hearts svg.off{fill:#2a3247;filter:none}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 150px 55px rgba(4,6,14,.92);z-index:4}
+#danger{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(140,20,30,.85);opacity:0;transition:opacity .4s;z-index:4}
+#toast{position:fixed;left:50%;bottom:calc(128px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(10,14,26,.85);border:1px solid rgba(255,180,92,.4);padding:9px 16px;border-radius:12px;font-size:13.5px;font-weight:bold;opacity:0;transition:opacity .4s;z-index:7;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;color:#ffdf9e}
+
+/* ===== KONTROL HP ===== */
+#joy{position:fixed;left:20px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.13);border:1.5px solid rgba(255,255,255,.28);z-index:5;touch-action:none}
+#stick{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.82)}
+#aksi{position:fixed;right:20px;bottom:calc(38px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:0;z-index:5;background:linear-gradient(#ffb45c,#e8791e);color:#2a1503;font-size:17px;font-weight:bold;letter-spacing:1px;box-shadow:0 6px 18px rgba(232,121,30,.45);touch-action:none}
+#aksi:active{transform:scale(.94)}
+#hint{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(232,121,30,.92);color:#241102;font-size:13px;font-weight:bold;padding:8px 15px;border-radius:999px;z-index:6;display:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== LAYAR ===== */
+.screen{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 26%,#14243e 0%,#0a1526 58%,#070d18 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;z-index:10;overflow:auto}
+.screen h1{font-size:clamp(40px,10vw,72px);letter-spacing:12px;margin:0;color:#ffb45c;text-shadow:0 0 26px rgba(255,150,60,.5)}
+.screen h2{font-size:clamp(14px,3vw,20px);margin:8px 0 14px;color:#9db3d4;font-weight:normal;letter-spacing:2px}
+.screen .story{max-width:600px;line-height:1.8;color:#b9c4dc;font-size:clamp(12.5px,2.5vw,15.5px);text-align:left;background:rgba(8,14,28,.6);border:1px solid rgba(255,180,92,.25);border-radius:14px;padding:14px 17px}
+.screen .story b{color:#ffcf7d}
+.big{background:linear-gradient(#ffb45c,#e8791e);color:#2a1503;border:0;padding:15px 38px;border-radius:999px;font-size:18px;font-weight:bold;margin-top:20px;cursor:pointer;box-shadow:0 8px 22px rgba(232,121,30,.4);letter-spacing:1px}
+.big:active{transform:scale(.97)}
+.ghost2{background:transparent;color:#ffcf7d;border:1.5px solid rgba(255,180,92,.5);padding:11px 28px;border-radius:999px;font-size:15px;font-weight:bold;margin-top:12px}
+.ghost2:active{transform:scale(.97)}
+.screen small{margin-top:14px;color:#66799a;font-size:11.5px;line-height:1.6}
+
+/* ===== CARA MAIN ===== */
+#how{display:none}
+#how .box{max-width:560px;text-align:left;background:rgba(8,14,28,.85);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 20px;font-size:14px;line-height:1.85;color:#c6d2e8}
+#how .box b{color:#ffcf7d}
+#how .box ul{margin:8px 0;padding-left:20px}
+
+/* ===== TEKA-TEKI ===== */
+#puz{position:fixed;inset:0;background:rgba(4,8,16,.8);display:none;align-items:center;justify-content:center;padding:18px;z-index:12}
+#puz.open{display:flex}
+#puz .card{width:min(430px,94vw);background:rgba(10,18,34,.97);border:1px solid rgba(53,230,255,.4);border-radius:18px;padding:20px 20px 18px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.6)}
+#puz h3{margin:0 0 6px;color:#35e6ff;letter-spacing:2px;font-size:15px}
+#pzQ{font-size:15.5px;line-height:1.7;color:#e6eefc;margin:10px 0 16px}
+#pzOpts{display:flex;flex-direction:column;gap:10px}
+#pzOpts button{background:rgba(20,40,72,.8);border:1px solid rgba(53,230,255,.35);color:#bfeaff;border-radius:12px;padding:13px;font-size:15px;font-weight:bold}
+#pzOpts button:active{transform:scale(.97);background:rgba(35,70,120,.85)}
+#pzMsg{min-height:18px;font-size:13px;margin-top:10px;color:#ff8f9d;font-weight:bold}
+#puz.shake .card{animation:pshake .35s}
+@keyframes pshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+
+/* ===== GAME OVER / MENANG ===== */
+#over,#win{display:none}
+#over h1{color:#ff5d6e;text-shadow:0 0 26px rgba(255,60,80,.45)}
+#win h1{color:#7ce8a2;text-shadow:0 0 26px rgba(90,230,150,.45)}
+#overTxt,#winTxt{max-width:600px;line-height:1.85;color:#c2cbdf;font-size:clamp(13px,2.6vw,16px);text-align:left;background:rgba(8,14,28,.6);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px 17px}
+#winStats{margin-top:12px;color:#a9edc3;font-size:14.5px;background:rgba(10,30,18,.5);border:1px solid rgba(120,220,160,.3);padding:10px 20px;border-radius:12px}
+
+@media (max-width:480px){
+ #hud{font-size:12px;padding:8px 11px}
+ #hud .t{font-size:14px}
+ #hearts svg{width:16px;height:16px}
+ .screen{padding:16px;justify-content:flex-start;padding-top:26px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vig"></div>
+<div id="danger"></div>
+
+<div id="hud" style="display:none">
+  <div class="t">SURVIVAL</div>
+  <div id="hearts">
+    <svg viewBox="0 0 24 24"><path d="M12 21 C5 14 2 10 2 6.5 C2 3.5 4.5 1 7.5 1 C9.5 1 11 2 12 4 C13 2 14.5 1 16.5 1 C19.5 1 22 3.5 22 6.5 C22 10 19 14 12 21 Z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M12 21 C5 14 2 10 2 6.5 C2 3.5 4.5 1 7.5 1 C9.5 1 11 2 12 4 C13 2 14.5 1 16.5 1 C19.5 1 22 3.5 22 6.5 C22 10 19 14 12 21 Z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M12 21 C5 14 2 10 2 6.5 C2 3.5 4.5 1 7.5 1 C9.5 1 11 2 12 4 C13 2 14.5 1 16.5 1 C19.5 1 22 3.5 22 6.5 C22 10 19 14 12 21 Z"/></svg>
+  </div>
+  <div class="row">Jam Malam: <b id="clock">19:00</b></div>
+  <div class="row">Kayu Api: <b id="kayu">0/6</b></div>
+  <div class="row">Teka-Teki: <b id="rune">0/3</b></div>
+  <div class="row">Api Unggun: <b id="api">Padam</b></div>
+</div>
+
+<div id="toast"></div>
+<div id="hint"></div>
+
+<div id="joy" style="display:none"><div id="stick"></div></div>
+<button id="aksi" style="display:none">AKSI</button>
+
+<div id="title" class="screen">
+  <h1>SURVIVAL</h1>
+  <h2>Bertahan Sampai Pagi - Hutan Tanpa Bulan</h2>
+  <div class="story">
+    <b>Cerita:</b> Dika, pendaki muda, tersesat di Hutan Tanpa Bulan setelah badai merusak tenda dan peta serta sinyalnya hilang. Malam ini legenda hutan menjadi nyata: <b>Bayangan Pemburu</b> keluar mencari mangsa, dan jerat tajam terbengkalai di antara pepohonan.<br><br>
+    <b>Misimu:</b> kumpulkan <b>6 kayu api</b>, pecahkan <b>3 teka-teki batu</b> untuk membuka gerbang kuno di utara, lalu <b>nyalakan api unggun</b> dan bertahan sampai <b>jam 06:00 pagi</b>.<br><br>
+    Kamu hanya punya <b>3 kesempatan hidup</b>. Setiap tersentuh Bayangan atau terkena jerat, satu kesempatan hilang. Daun obat bisa memulihkan nyawa.
+  </div>
+  <button id="btnStart" class="big">Mulai Main</button>
+  <button id="btnHow" class="ghost2">Cara Main</button>
+  <small>Dika pendaki vs Bayangan Pemburu - bertahanlah sampai matahari terbit</small>
+</div>
+
+<div id="how" class="screen">
+  <div class="box">
+    <b>Cara Main SURVIVAL</b>
+    <ul>
+      <li><b>Laptop:</b> WASD atau tombol panah untuk bergerak, <b>E / Enter</b> untuk aksi (jawab teka-teki, nyalakan api).</li>
+      <li><b>HP:</b> joystick kiri untuk berjalan, tombol <b>AKSI</b> di kanan untuk aksi.</li>
+      <li>Kumpulkan <b>6 kayu api</b> yang berserakan di hutan.</li>
+      <li>Dekati <b>batu rune</b> lalu tekan aksi untuk menjawab <b>teka-teki</b>. Jawaban salah boleh diulang. Ketiga rune terpecahkan membuka <b>gerbang utara</b>.</li>
+      <li>Lewati gerbang, menuju <b>api unggun</b> di padang terbuka, dan nyalakan dengan 6 kayu api.</li>
+      <li>Bertahan sampai <b>jam 06:00</b>. Bayangan Pemburu makin cepat seiring malam berjalan dan jumlah kayumu!</li>
+      <li><b>Jerat</b> hanya berbahaya saat duri menghadap ke atas - lewati saat duri turun.</li>
+      <li><b>Daun obat</b> (bunga putih) memulihkan 1 nyawa.</li>
+      <li>Ketika api menyala, Bayangan tidak bisa mendekat terlalu dekat - tetap di dekat api!</li>
+    </ul>
+  </div>
+  <button id="btnHowClose" class="ghost2">Tutup</button>
+</div>
+
+<div id="puz">
+  <div class="card">
+    <h3>TEKA-TEKI BATU</h3>
+    <div id="pzQ"></div>
+    <div id="pzOpts"></div>
+    <div id="pzMsg"></div>
+  </div>
+</div>
+
+<div id="over" class="screen">
+  <h1>GAME OVER</h1>
+  <h2>Malam Tanpa Bulan Menang</h2>
+  <div id="overTxt"></div>
+  <button id="btnRetry1" class="big">Main Lagi</button>
+</div>
+
+<div id="win" class="screen">
+  <h1>MENANG</h1>
+  <h2>Pagi Telah Tiba</h2>
+  <div id="winTxt">
+    <b>Cerita akhir:</b> Jam 06:00. Cahaya pertama menyusup di sela-sela pepohonan dan api unggun masih menyala. <b>Bayangan Pemburu</b> melarikan diri bersembunyi dari cahaya, lalu hilang ditelan kabut pagi.<br><br>
+    Dika duduk lemas di samping api, menghangatkan tangannya. Beberapa menit kemudian, suara baling-baling <b>helikopter SAR</b> terdengar di kejauhan - tim penyelamat menemukan asap apinya. Malam tanpa bulan sudah usai, dan Dika pulang dengan satu cerita yang tak akan pernah dipercaya siapa pun.<br><br>
+    <b>Api itu menyelamatkanmu. Bertahan sampai pagi, dan selesaikan semua misi - misi selesai.</b>
+  </div>
+  <div id="winStats"></div>
+  <button id="btnRetry2" class="big">Main Lagi</button>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   SURVIVAL - Bertahan Sampai Pagi
+   1 file HTML utuh - semua grafik & suara dibuat dari kode
+   ============================================================ */
+window.__err = null;
+window.onerror = function (m) { window.__err = String(m); return false; };
+var $ = function (i) { return document.getElementById(i); };
+
+var cv = $('cv'), ctx = cv.getContext('2d');
+var VW = 0, VH = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  VW = window.innerWidth; VH = window.innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+var WORLD = { w: 2200, h: 1700 };
+var RATE = 2.2;              /* menit game per detik nyata (19:00 -> 06:00 dalam 300 detik) */
+var NIGHT = 660;             /* 11 jam = 660 menit game */
+
+var state = { mode: 'title', t: 0, hearts: 3, wood: 0, runes: 0, lit: false, paused: false, shake: 0, overReason: '' };
+var P = { x: 1100, y: 1520, r: 13, spd: 145, inv: 0, stun: 0, walk: 0, moving: false };
+var cam = { x: 0, y: 0 };
+var keys = {};
+var joy = { on: false, dx: 0, dy: 0 };
+var trees = [], traps = [], woods = [], herbs = [], runes = [], enemies = [], walls = [];
+var gateOpen = false;
+var fire = { x: 1100, y: 330, lit: false };
+var RUNEPOS = [[420, 880], [1100, 1180], [1800, 760]];
+var WOODPOS = [[300, 1300], [700, 1500], [1500, 1450], [1900, 1200], [500, 700], [1750, 950]];
+var HERBPOS = [[900, 760], [1350, 900]];
+var TRAPPOS = [[250, 1050], [600, 900], [850, 1350], [1250, 1050], [1600, 1300], [1950, 1050], [700, 1150], [1500, 750], [1100, 480], [900, 420]];
+var PUZZLES = [
+  { q: 'Aku punya kota, tapi tak punya rumah. Aku punya gunung, tapi tak punya batu. Aku apa?', o: ['Cermin', 'Peta', 'Kompas'], a: 1 },
+  { q: 'Semakin banyak yang diambil dariku, semakin besar aku tumbuh. Aku apa?', o: ['Uang', 'Bayangan', 'Lubang'], a: 2 },
+  { q: 'Malam aku muncul besar, siang aku hilang. Aku selalu mengikutimu tapi tak pernah bersuara. Aku apa?', o: ['Bintang', 'Bayangan', 'Burung hantu'], a: 1 }
+];
+
+/* ---------- AUDIO (Web Audio API, semua dari kode) ---------- */
+var AC = null, AUD = { master: null, wind: null };
+function ainit() {
+  if (AC) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return; }
+  var m = AC.createGain(); m.gain.value = 0.9; m.connect(AC.destination); AUD.master = m;
+  var len = Math.floor(AC.sampleRate * 2), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+  var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300;
+  var wg = AC.createGain(); wg.gain.value = 0.05;
+  src.connect(f); f.connect(wg); wg.connect(m); src.start();
+  AUD.wind = wg;
+}
+function tone(fr, du, ty, vo, slide, dl) {
+  if (!AC) return;
+  dl = dl || 0;
+  var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + dl;
+  o.type = ty || 'sine';
+  o.frequency.setValueAtTime(fr, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + du);
+  g.gain.setValueAtTime(vo || 0.2, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + du);
+  o.connect(g); g.connect(AUD.master);
+  o.start(t0); o.stop(t0 + du + 0.02);
+}
+function nz(du, vo, fq, dl) {
+  if (!AC) return;
+  dl = dl || 0;
+  var len = Math.max(1, Math.floor(AC.sampleRate * du)), b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var s = AC.createBufferSource(); s.buffer = b;
+  var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fq || 800;
+  var g = AC.createGain(); g.gain.value = vo || 0.3;
+  s.connect(f); f.connect(g); g.connect(AUD.master);
+  s.start(AC.currentTime + dl);
+}
+function sPick() { tone(520, 0.1, 'sine', 0.22); tone(780, 0.16, 'sine', 0.22, 0, 0.07); }
+function sHerb() { tone(430, 0.12, 'sine', 0.22); tone(650, 0.18, 'sine', 0.2, 0, 0.08); }
+function sHit() { nz(0.25, 0.5, 600); tone(180, 0.32, 'sawtooth', 0.4, 60); }
+function sTrap() { tone(1200, 0.06, 'square', 0.28); nz(0.16, 0.35, 2500); }
+function sGood() { tone(520, 0.12, 'sine', 0.25); tone(660, 0.12, 'sine', 0.25, 0, 0.09); tone(880, 0.22, 'sine', 0.25, 0, 0.18); }
+function sBad() { tone(160, 0.25, 'square', 0.28); tone(140, 0.25, 'square', 0.22, 0, 0.05); }
+function sGate() { nz(0.8, 0.5, 220); tone(70, 0.9, 'sine', 0.5, 40); }
+function sFire() { nz(0.6, 0.55, 1200); tone(90, 0.55, 'sine', 0.4, 55); }
+function sWin() { var n = [523, 659, 784, 1046]; for (var i = 0; i < n.length; i++) tone(n[i], 0.35, 'triangle', 0.3, 0, i * 0.22); }
+function sOver() { tone(220, 0.5, 'sawtooth', 0.32, 90); nz(0.4, 0.3, 300, 0.1); }
+function sHeart() { tone(65, 0.15, 'sine', 0.5); tone(58, 0.14, 'sine', 0.4, 0, 0.16); }
+function sStep() { nz(0.05, 0.09, 420); }
+</script>
+<script>
+/* ---------- DUNIA ---------- */
+var gnd = null;
+function makeGround() {
+  gnd = document.createElement('canvas');
+  gnd.width = WORLD.w; gnd.height = WORLD.h;
+  var g = gnd.getContext('2d');
+  g.fillStyle = '#0c1524'; g.fillRect(0, 0, WORLD.w, WORLD.h);
+  for (var i = 0; i < 130; i++) {
+    g.fillStyle = 'rgba(10,20,38,' + (0.25 + Math.random() * 0.3).toFixed(2) + ')';
+    var rx = Math.random() * WORLD.w, ry = Math.random() * WORLD.h, rw = 60 + Math.random() * 160;
+    g.beginPath(); g.ellipse(rx, ry, rw, rw * 0.6, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.strokeStyle = 'rgba(40,60,95,0.32)'; g.lineWidth = 46; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(1100, 1520); g.lineTo(1100, 600); g.lineTo(1100, 330); g.stroke();
+  for (i = 0; i < 900; i++) {
+    var x = Math.random() * WORLD.w, y = Math.random() * WORLD.h;
+    g.strokeStyle = 'rgba(20,40,64,0.5)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() * 4 - 2), y - 3 - Math.random() * 4); g.stroke();
+  }
+  for (i = 0; i < 200; i++) {
+    g.fillStyle = 'rgba(70,90,120,0.22)';
+    g.fillRect(Math.random() * WORLD.w, Math.random() * WORLD.h, 3, 2);
+  }
+}
+function clearOf(x, y) {
+  if (Math.hypot(x - fire.x, y - fire.y) < 250) return false;
+  if (Math.hypot(x - 1100, y - 1520) < 180) return false;
+  if (Math.abs(y - 600) < 64) return false;
+  for (var r = 0; r < RUNEPOS.length; r++) { if (Math.hypot(x - RUNEPOS[r][0], y - RUNEPOS[r][1]) < 120) return false; }
+  for (var w = 0; w < WOODPOS.length; w++) { if (Math.hypot(x - WOODPOS[w][0], y - WOODPOS[w][1]) < 90) return false; }
+  for (var h = 0; h < HERBPOS.length; h++) { if (Math.hypot(x - HERBPOS[h][0], y - HERBPOS[h][1]) < 80) return false; }
+  for (var t = 0; t < TRAPPOS.length; t++) { if (Math.hypot(x - TRAPPOS[t][0], y - TRAPPOS[t][1]) < 80) return false; }
+  return true;
+}
+function gen() {
+  trees.length = 0; traps.length = 0; woods.length = 0; herbs.length = 0; runes.length = 0; enemies.length = 0; walls.length = 0;
+  gateOpen = false; fire.lit = false;
+  state.t = 0; state.hearts = 3; state.wood = 0; state.runes = 0; state.lit = false;
+  state.paused = false; state.shake = 0; state.overReason = '';
+  P.x = 1100; P.y = 1520; P.inv = 0; P.stun = 0; P.walk = 0;
+  walls.push(
+    { x: 0, y: 596, w: 1036, h: 16 },
+    { x: 1164, y: 596, w: 1036, h: 16 },
+    { x: 1036, y: 596, w: 128, h: 16, gate: true }
+  );
+  for (var i = 0; i < 85; i++) {
+    var x = 60 + Math.random() * (WORLD.w - 120), y = 60 + Math.random() * (WORLD.h - 120), tries = 0;
+    while (!clearOf(x, y) && tries < 60) {
+      x = 60 + Math.random() * (WORLD.w - 120); y = 60 + Math.random() * (WORLD.h - 120); tries++;
+    }
+    if (clearOf(x, y)) {
+      var clash = false;
+      for (var j = 0; j < trees.length; j++) { if (Math.hypot(x - trees[j].x, y - trees[j].y) < 72) { clash = true; break; } }
+      if (!clash) trees.push({ x: x, y: y, r: 16 + Math.random() * 8, ph: Math.random() * 7 });
+    }
+  }
+  for (i = 0; i < WOODPOS.length; i++) woods.push({ x: WOODPOS[i][0] + (Math.random() * 24 - 12), y: WOODPOS[i][1] + (Math.random() * 24 - 12), taken: false });
+  for (i = 0; i < HERBPOS.length; i++) herbs.push({ x: HERBPOS[i][0] + (Math.random() * 20 - 10), y: HERBPOS[i][1] + (Math.random() * 20 - 10), taken: false });
+  for (i = 0; i < TRAPPOS.length; i++) traps.push({ x: TRAPPOS[i][0], y: TRAPPOS[i][1], ph: Math.random() * 7 });
+  for (i = 0; i < RUNEPOS.length; i++) runes.push({ x: RUNEPOS[i][0], y: RUNEPOS[i][1], solved: false });
+  enemies.push(
+    { x: 300, y: 400, ph: 0, stag: 0 },
+    { x: 1900, y: 500, ph: 2.1, stag: 0 },
+    { x: 1100, y: 830, ph: 4.2, stag: 0 }
+  );
+  makeGround();
+}
+
+/* ---------- TABRAKAN ---------- */
+function collide(px, py) {
+  for (var i = 0; i < trees.length; i++) {
+    var tr = trees[i], dx = px - tr.x, dy = py - tr.y, rr = tr.r + P.r, d2 = dx * dx + dy * dy;
+    if (d2 < rr * rr && d2 > 0.01) { var d = Math.sqrt(d2); px = tr.x + dx / d * rr; py = tr.y + dy / d * rr; }
+  }
+  for (var w = 0; w < walls.length; w++) {
+    var wl = walls[w];
+    if (wl.gate && gateOpen) continue;
+    var cx = Math.max(wl.x, Math.min(px, wl.x + wl.w)), cy = Math.max(wl.y, Math.min(py, wl.y + wl.h));
+    var dx2 = px - cx, dy2 = py - cy, d2b = dx2 * dx2 + dy2 * dy2;
+    if (d2b < P.r * P.r) {
+      if (d2b < 0.01) { py = wl.y - P.r; }
+      else { var dd = Math.sqrt(d2b); px = cx + dx2 / dd * P.r; py = cy + dy2 / dd * P.r; }
+    }
+  }
+  px = Math.max(P.r, Math.min(WORLD.w - P.r, px));
+  py = Math.max(P.r, Math.min(WORLD.h - P.r, py));
+  return [px, py];
+}
+
+/* ---------- GAMBAR ---------- */
+function onScr(x, y, m) {
+  m = m || 70;
+  return x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
+}
+function drawTree(t) {
+  ctx.fillStyle = '#171f30'; ctx.fillRect(t.x - 3, t.y - 6, 6, 14);
+  var sw = Math.sin(state.t * 0.9 + t.ph) * 2;
+  ctx.fillStyle = '#12203a';
+  ctx.beginPath(); ctx.ellipse(t.x + sw * 0.3, t.y - 20, t.r + 6, t.r - 2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f1a2e';
+  ctx.beginPath(); ctx.ellipse(t.x + sw * 0.6, t.y - 32, t.r - 2, t.r - 8, 0, 0, Math.PI * 2); ctx.fill();
+}
+function drawFence() {
+  ctx.fillStyle = '#2a2418';
+  for (var x = 12; x < WORLD.w; x += 56) {
+    if (x > 1020 && x < 1180) continue;
+    if (!onScr(x, 600, 120)) continue;
+    ctx.fillRect(x, 588, 9, 30);
+    ctx.fillStyle = '#3a3020'; ctx.fillRect(x, 588, 9, 6); ctx.fillStyle = '#2a2418';
+  }
+  ctx.fillStyle = '#241f14';
+  if (onScr(1100, 600, 1200)) { ctx.fillRect(0, 592, 1036, 4); ctx.fillRect(1164, 592, 1036, 4); }
+}
+function drawGate() {
+  var gx = 1100, gy = 600;
+  if (gateOpen) {
+    ctx.fillStyle = '#3a3020';
+    ctx.save(); ctx.translate(gx - 64, gy); ctx.rotate(-0.5); ctx.fillRect(0, -4, 70, 10); ctx.restore();
+    ctx.save(); ctx.translate(gx + 64, gy); ctx.rotate(0.5); ctx.fillRect(-70, -4, 70, 10); ctx.restore();
+    ctx.fillStyle = 'rgba(53,230,255,0.9)';
+    ctx.fillRect(gx - 70, 590, 6, 14); ctx.fillRect(gx + 64, 590, 6, 14);
+  } else {
+    ctx.fillStyle = '#4a3a22';
+    for (var i = 0; i < 5; i++) ctx.fillRect(gx - 60 + i * 26, 588, 20, 32);
+    ctx.fillStyle = '#2a2012'; ctx.fillRect(gx - 60, 596, 124, 5);
+    ctx.fillStyle = '#8a97ad'; ctx.beginPath(); ctx.arc(gx, 604, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c160c'; ctx.fillRect(gx - 3, 604, 6, 3);
+  }
+}
+function drawRune(r, i) {
+  ctx.fillStyle = '#3d4a66';
+  ctx.fillRect(r.x - 10, r.y - 30, 20, 34);
+  ctx.fillStyle = '#2c3852'; ctx.fillRect(r.x - 13, r.y + 2, 26, 6);
+  var glow = r.solved ? 1 : 0.35 + 0.2 * Math.sin(state.t * 3 + i);
+  ctx.fillStyle = r.solved ? '#35e6ff' : 'rgba(120,160,220,' + glow.toFixed(2) + ')';
+  ctx.fillRect(r.x - 5, r.y - 24, 10, 4);
+  ctx.fillRect(r.x - 5, r.y - 17, 10, 4);
+  ctx.fillRect(r.x - 2, r.y - 11, 4, 6);
+  if (r.solved) {
+    ctx.fillStyle = 'rgba(53,230,255,0.14)';
+    ctx.beginPath(); ctx.arc(r.x, r.y - 12, 34, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawWood(w) {
+  if (w.taken) return;
+  ctx.fillStyle = '#5b3a1e';
+  ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(0.5);
+  ctx.fillRect(-9, -3, 18, 6); ctx.rotate(-1.0); ctx.fillRect(-9, -3, 18, 6);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,207,125,' + (0.4 + 0.4 * Math.sin(state.t * 4)).toFixed(2) + ')';
+  ctx.fillRect(w.x - 1, w.y - 12, 3, 3);
+}
+function drawHerb(h) {
+  if (h.taken) return;
+  ctx.strokeStyle = '#2e6b3e'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(h.x, h.y + 6); ctx.lineTo(h.x, h.y - 6); ctx.stroke();
+  ctx.fillStyle = '#3f9157';
+  ctx.beginPath(); ctx.ellipse(h.x - 6, h.y - 2, 6, 3.5, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(h.x + 6, h.y - 2, 6, 3.5, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f2f6ff';
+  ctx.beginPath(); ctx.arc(h.x, h.y - 9, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd98c'; ctx.fillRect(h.x - 1, h.y - 10, 2, 2);
+}
+function drawTrap(t) {
+  var up = Math.sin(state.t * 2 + t.ph);
+  ctx.fillStyle = '#080d16';
+  ctx.beginPath(); ctx.ellipse(t.x, t.y, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  var hgt = Math.max(0, up) * 14;
+  ctx.fillStyle = '#7d8ba1';
+  for (var i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(t.x + i * 9 - 4, t.y - 2);
+    ctx.lineTo(t.x + i * 9 + 4, t.y - 2);
+    ctx.lineTo(t.x + i * 9, t.y - 2 - hgt);
+    ctx.closePath(); ctx.fill();
+  }
+  if (hgt > 8) {
+    ctx.fillStyle = 'rgba(255,70,90,' + (0.25 + 0.25 * Math.sin(state.t * 8)).toFixed(2) + ')';
+    ctx.fillRect(t.x - 14, t.y - 22, 28, 3);
+  }
+}
+function drawEnemy(e) {
+  var x = e.x, y = e.y;
+  ctx.fillStyle = 'rgba(6,9,18,0.9)';
+  ctx.beginPath(); ctx.arc(x, y - 6, 16, Math.PI, 0);
+  ctx.lineTo(x + 16, y + 8);
+  var i;
+  for (i = 0; i < 4; i++) {
+    ctx.quadraticCurveTo(x + 16 - i * 8 - 4, y + 15 + Math.sin(state.t * 6 + i + e.ph) * 4, x + 16 - (i + 1) * 8, y + 8);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff3b4e';
+  var bl = Math.sin(state.t * 3 + e.ph) > -0.9 ? 1 : 0;
+  if (bl) { ctx.fillRect(x - 8, y - 10, 5, 4); ctx.fillRect(x + 3, y - 10, 5, 4); }
+}
+function drawPlayer() {
+  if (P.inv > 0 && Math.floor(state.t * 10) % 2 === 0) return;
+  var x = P.x, y = P.y, w = P.moving ? Math.sin(P.walk * 11) * 3 : 0;
+  ctx.fillStyle = '#233450';
+  ctx.fillRect(x - 6, y + 6, 5, 8 + w * 0.4);
+  ctx.fillRect(x + 1, y + 6, 5, 8 - w * 0.4);
+  ctx.fillStyle = '#7a4b22'; ctx.fillRect(x - 12, y - 5, 4, 10);
+  ctx.fillStyle = '#2f6db8'; ctx.fillRect(x - 8, y - 6, 16, 14);
+  ctx.fillStyle = '#24589c'; ctx.fillRect(x - 8, y + 2, 16, 3);
+  ctx.fillStyle = '#e8b98c'; ctx.fillRect(x - 6, y - 16, 12, 10);
+  ctx.fillStyle = '#26202c'; ctx.fillRect(x - 7, y - 19, 14, 5);
+  ctx.fillStyle = '#10131c'; ctx.fillRect(x - 4, y - 11, 2, 3); ctx.fillRect(x + 2, y - 11, 2, 3);
+}
+function drawFire() {
+  var x = fire.x, y = fire.y;
+  for (var i = 0; i < 8; i++) {
+    var a = i / 8 * Math.PI * 2;
+    ctx.fillStyle = '#55617a';
+    ctx.fillRect(x + Math.cos(a) * 24 - 4, y + Math.sin(a) * 13 - 2, 8, 6);
+  }
+  ctx.fillStyle = '#5b3a1e';
+  ctx.fillRect(x - 12, y - 2, 24, 6);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(0.6); ctx.fillRect(-12, -3, 24, 6); ctx.restore();
+  if (fire.lit) {
+    var fh = 20 + Math.sin(state.t * 11) * 4 + Math.sin(state.t * 23) * 3;
+    ctx.fillStyle = '#ff7a2f';
+    ctx.beginPath(); ctx.moveTo(x - 11, y - 4); ctx.lineTo(x + 11, y - 4); ctx.lineTo(x, y - 4 - fh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffc23f';
+    ctx.beginPath(); ctx.moveTo(x - 7, y - 4); ctx.lineTo(x + 7, y - 4); ctx.lineTo(x, y - 4 - fh * 0.66); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff3b0';
+    ctx.beginPath(); ctx.moveTo(x - 3, y - 4); ctx.lineTo(x + 3, y - 4); ctx.lineTo(x, y - 4 - fh * 0.34); ctx.closePath(); ctx.fill();
+    var gl = ctx.createRadialGradient(x, y - 6, 10, x, y - 6, 240);
+    gl.addColorStop(0, 'rgba(255,150,60,0.20)'); gl.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(x, y - 6, 240, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = '#1a2438';
+    ctx.fillRect(x - 6, y - 10, 12, 7);
+  }
+}
+function render() {
+  ctx.fillStyle = '#070d18'; ctx.fillRect(0, 0, VW, VH);
+  var sx = state.shake > 0 ? (Math.random() * 2 - 1) * state.shake : 0;
+  var sy = state.shake > 0 ? (Math.random() * 2 - 1) * state.shake : 0;
+  ctx.save();
+  ctx.translate(-cam.x + sx, -cam.y + sy);
+  if (gnd) ctx.drawImage(gnd, cam.x, cam.y, VW, VH, cam.x, cam.y, VW, VH);
+  var i;
+  for (i = 0; i < trees.length; i++) { if (onScr(trees[i].x, trees[i].y)) drawTree(trees[i]); }
+  drawFence(); drawGate();
+  for (i = 0; i < traps.length; i++) { if (onScr(traps[i].x, traps[i].y)) drawTrap(traps[i]); }
+  for (i = 0; i < runes.length; i++) { if (onScr(runes[i].x, runes[i].y)) drawRune(runes[i], i); }
+  for (i = 0; i < woods.length; i++) { if (onScr(woods[i].x, woods[i].y)) drawWood(woods[i]); }
+  for (i = 0; i < herbs.length; i++) { if (onScr(herbs[i].x, herbs[i].y)) drawHerb(herbs[i]); }
+  drawFire();
+  for (i = 0; i < enemies.length; i++) { if (onScr(enemies[i].x, enemies[i].y)) drawEnemy(enemies[i]); }
+  drawPlayer();
+  ctx.restore();
+}
+</script>
+<script>
+/* ---------- HUD & UI ---------- */
+var heartEls = document.querySelectorAll('#hearts svg');
+var lastHud = '';
+function fmtClock() {
+  var total = 19 * 60 + Math.floor(state.t * RATE);
+  var h = Math.floor(total / 60) % 24, m = total % 60;
+  return ('0' + h).slice(-2) + ':' + ('0' + m).slice(-2);
+}
+function updHud() {
+  var c = fmtClock();
+  var sig = c + state.hearts + state.wood + state.runes + state.lit;
+  if (sig === lastHud) return;
+  lastHud = sig;
+  $('clock').textContent = c;
+  $('kayu').textContent = state.wood + '/6';
+  $('rune').textContent = state.runes + '/3';
+  $('api').textContent = fire.lit ? 'Menyala' : 'Padam';
+  $('api').style.color = fire.lit ? '#7ce8a2' : '#ff8f9d';
+  for (var i = 0; i < heartEls.length; i++) {
+    heartEls[i].setAttribute('class', i < state.hearts ? '' : 'off');
+  }
+}
+var toastT2 = null;
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  if (toastT2) clearTimeout(toastT2);
+  toastT2 = setTimeout(function () { t.style.opacity = 0; }, 2200);
+}
+
+/* ---------- TEKA-TEKI ---------- */
+var curRune = -1;
+function openPuzzle(i) {
+  curRune = i;
+  state.paused = true;
+  $('pzQ').textContent = PUZZLES[i].q;
+  $('pzMsg').textContent = '';
+  var box = $('pzOpts');
+  box.innerHTML = '';
+  for (var k = 0; k < PUZZLES[i].o.length; k++) {
+    (function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = PUZZLES[i].o[k];
+      b.onclick = function () { answer(i, k); };
+      box.appendChild(b);
+    })(k);
+  }
+  $('puz').classList.add('open');
+}
+function closePuzzle() {
+  $('puz').classList.remove('open');
+  $('puz').classList.remove('shake');
+  state.paused = false;
+}
+function answer(i, k) {
+  if (k === PUZZLES[i].a) {
+    runes[i].solved = true;
+    state.runes++;
+    sGood();
+    closePuzzle();
+    toast('Teka-teki ' + state.runes + '/3 terpecahkan!');
+    if (state.runes >= 3 && !gateOpen) {
+      gateOpen = true;
+      sGate();
+      setTimeout(function () { toast('Gerbang batu terbuka! Menuju padang utara!'); }, 2300);
+    }
+  } else {
+    sBad();
+    $('pzMsg').textContent = 'Salah! Batu bergetar... coba lagi.';
+    $('puz').classList.remove('shake');
+    void $('puz').offsetWidth;
+    $('puz').classList.add('shake');
+    state.shake = Math.max(state.shake, 6);
+  }
+}
+
+/* ---------- AKSI ---------- */
+function nearest() {
+  var best = null;
+  for (var i = 0; i < runes.length; i++) {
+    if (runes[i].solved) continue;
+    var d = Math.hypot(P.x - runes[i].x, P.y - runes[i].y);
+    if (d < 56 && (!best || d < best.d)) best = { type: 'rune', i: i, d: d, label: 'Jawab teka-teki batu' };
+  }
+  var df = Math.hypot(P.x - fire.x, P.y - fire.y);
+  if (df < 60 && (!best || df < best.d)) {
+    if (fire.lit) best = { type: 'fire', i: -1, d: df, label: '' };
+    else if (state.wood < 6) best = { type: 'fire', i: -1, d: df, label: 'Butuh ' + (6 - state.wood) + ' kayu api lagi' };
+    else best = { type: 'fire', i: -1, d: df, label: 'Nyalakan Api Unggun' };
+  }
+  return best;
+}
+function lightFire() {
+  if (fire.lit) return;
+  fire.lit = true;
+  state.lit = true;
+  sFire();
+  updHud();
+  toast('Api unggun menyala! Bertahan sampai jam 06:00!');
+}
+function doAction() {
+  if (state.mode !== 'play' || state.paused) return;
+  var n = nearest();
+  if (!n) return;
+  if (n.type === 'rune') { openPuzzle(n.i); }
+  else if (n.type === 'fire') {
+    if (fire.lit) return;
+    if (!gateOpen) { toast('Gerbang masih tertutup. Pecahkan 3 teka-teki batu!'); return; }
+    if (state.wood < 6) { toast('Butuh ' + (6 - state.wood) + ' kayu api lagi!'); return; }
+    lightFire();
+  }
+}
+
+/* ---------- DAMAGE ---------- */
+function hitPlayer(n, src) {
+  if (state.mode !== 'play') return;
+  state.hearts -= n;
+  P.inv = 2;
+  state.shake = 14;
+  sHit();
+  updHud();
+  if (src) {
+    var dx = P.x - src.x, dy = P.y - src.y, d = Math.hypot(dx, dy) || 1;
+    var np = collide(P.x + dx / d * 46, P.y + dy / d * 46);
+    P.x = np[0]; P.y = np[1];
+  }
+  if (state.hearts <= 0) { gameOver('caught'); }
+  else { toast('Kesempatan hidup tersisa: ' + state.hearts); }
+  var dg = $('danger');
+  dg.style.opacity = 0.85;
+  setTimeout(function () { dg.style.opacity = 0; }, 450);
+}
+
+/* ---------- AKHIR ---------- */
+function gameOver(reason) {
+  if (state.mode !== 'play') return;
+  state.mode = 'over';
+  state.overReason = reason;
+  sOver();
+  var txt = '';
+  if (reason === 'caught') txt = 'Kesempatan habis. Bayangan Pemburu menyambar untuk terakhir kali dan malam Tanpa Bulan menutup semuanya. Dika tidak pernah ditemukan - hanya tenda hancur dan peta yang terbakar.';
+  else if (reason === 'trap') txt = 'Jerat terakhir memangsa kesempatanmu. Duri tajam, dingin malam, dan Bayangan yang makin dekat - Dika menyerah di tengah hutan, beberapa ratus langit dari api unggun.';
+  else txt = 'Matahari terbit, tetapi api unggun tak pernah menyala. Tanpa api, tim SAR melewati hutan tanpa melihat asap apa pun. Dingin malam mengalahkanmu tepat saat dunia mulai terang.';
+  $('overTxt').textContent = txt;
+  $('over').style.display = 'flex';
+  $('hud').style.display = 'none';
+  $('joy').style.display = 'none';
+  $('aksi').style.display = 'none';
+  $('hint').style.display = 'none';
+}
+function winGame() {
+  if (state.mode !== 'play') return;
+  state.mode = 'win';
+  sWin();
+  $('winStats').textContent = 'Nyawa tersisa: ' + state.hearts + '/3 - Kayu api terkumpul: ' + state.wood + '/6 - Teka-teki: 3/3 - Gerbang: terbuka';
+  $('win').style.display = 'flex';
+  $('hud').style.display = 'none';
+  $('joy').style.display = 'none';
+  $('aksi').style.display = 'none';
+  $('hint').style.display = 'none';
+}
+
+/* ---------- START / RESET ---------- */
+function startGame() {
+  ainit();
+  if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  gen();
+  state.mode = 'play';
+  lastHud = '';
+  $('title').style.display = 'none';
+  $('how').style.display = 'none';
+  $('over').style.display = 'none';
+  $('win').style.display = 'none';
+  $('hud').style.display = 'block';
+  var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  $('joy').style.display = touch ? 'block' : 'none';
+  $('aksi').style.display = touch ? 'block' : 'none';
+  updHud();
+  toast('Malam jatuh. Kumpulkan 6 kayu api!');
+}
+$('btnStart').onclick = startGame;
+$('btnHow').onclick = function () { $('how').style.display = 'flex'; };
+$('btnHowClose').onclick = function () { $('how').style.display = 'none'; };
+$('btnRetry1').onclick = startGame;
+$('btnRetry2').onclick = startGame;
+
+/* ---------- INPUT ---------- */
+window.addEventListener('keydown', function (e) {
+  keys[e.key.toLowerCase()] = true;
+  if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && state.mode === 'play' && !state.paused) doAction();
+});
+window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+
+(function () {
+  var jz = $('joy'), st = $('stick');
+  function jmove(e) {
+    if (!joy.on) return;
+    var r = jz.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    var dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+    var d = Math.hypot(dx, dy), max = 44;
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    st.style.left = (36 + dx) + 'px'; st.style.top = (36 + dy) + 'px';
+    joy.dx = dx / max; joy.dy = dy / max;
+  }
+  function jend() {
+    joy.on = false; joy.dx = 0; joy.dy = 0;
+    st.style.left = '36px'; st.style.top = '36px';
+  }
+  jz.addEventListener('touchstart', function (e) { e.preventDefault(); joy.on = true; jmove(e); }, { passive: false });
+  jz.addEventListener('touchmove', function (e) { e.preventDefault(); jmove(e); }, { passive: false });
+  jz.addEventListener('touchend', jend);
+  jz.addEventListener('touchcancel', jend);
+  var aksiT = 0;
+  $('aksi').addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    var now = Date.now();
+    if (now - aksiT < 300) return;
+    aksiT = now;
+    doAction();
+  }, { passive: false });
+  $('aksi').addEventListener('mousedown', function () { doAction(); });
+})();
+
+/* ---------- UPDATE ---------- */
+var stepT = 0, hbT = 0, crT = 0, windT = 0;
+function update(dt) {
+  state.t += dt;
+  state.shake = Math.max(0, state.shake - dt * 30);
+  if (P.inv > 0) P.inv -= dt;
+  if (P.stun > 0) P.stun -= dt;
+
+  /* gerak pemain */
+  var mx = 0, my = 0;
+  if (keys['w'] || keys['arrowup']) my -= 1;
+  if (keys['s'] || keys['arrowdown']) my += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+  mx += joy.dx; my += joy.dy;
+  var ml = Math.hypot(mx, my);
+  P.moving = ml > 0.12;
+  if (P.moving && P.stun <= 0) {
+    if (ml > 1) { mx /= ml; my /= ml; }
+    var np = collide(P.x + mx * P.spd * dt, P.y + my * P.spd * dt);
+    P.x = np[0]; P.y = np[1];
+    P.walk += dt;
+    stepT -= dt;
+    if (stepT <= 0) { sStep(); stepT = 0.27; }
+  }
+
+  /* ambil kayu & daun obat */
+  var i;
+  for (i = 0; i < woods.length; i++) {
+    if (!woods[i].taken && Math.hypot(P.x - woods[i].x, P.y - woods[i].y) < 28) {
+      woods[i].taken = true; state.wood++;
+      sPick(); updHud();
+      toast('Kayu api ' + state.wood + '/6 terkumpul!');
+    }
+  }
+  for (i = 0; i < herbs.length; i++) {
+    if (!herbs[i].taken && state.hearts < 3 && Math.hypot(P.x - herbs[i].x, P.y - herbs[i].y) < 28) {
+      herbs[i].taken = true; state.hearts++;
+      sHerb(); updHud();
+      toast('Daun obat! Nyawa pulih: ' + state.hearts);
+    }
+  }
+
+  /* jerat */
+  for (i = 0; i < traps.length; i++) {
+    var tr = traps[i];
+    var up = Math.sin(state.t * 2 + tr.ph);
+    if (P.inv <= 0 && up > 0.3 && Math.hypot(P.x - tr.x, P.y - tr.y) < 22) {
+      sTrap();
+      var ddx = P.x - tr.x, ddy = P.y - tr.y, dd = Math.hypot(ddx, ddy) || 1;
+      var np2 = collide(P.x + ddx / dd * 42, P.y + ddy / dd * 42);
+      P.x = np2[0]; P.y = np2[1];
+      hitPlayer(1, null);
+      state.overReason = state.overReason || '';
+      if (state.mode !== 'play') return;
+    }
+  }
+
+  /* musuh */
+  var prog = Math.min(1, state.t * RATE / NIGHT);
+  var nearestD = 9999;
+  for (i = 0; i < enemies.length; i++) {
+    var e = enemies[i];
+    e.stag -= dt;
+    var dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    nearestD = Math.min(nearestD, d);
+    if (e.stag > 0) continue;
+    var sp = Math.min(132, 62 + state.wood * 4 + state.runes * 10 + prog * 45);
+    if (state.lit) {
+      if (d < 210) {
+        e.x += dx / d * (210 - d) * 0.12 + Math.cos(state.t * 0.8 + e.ph) * 0.5;
+        e.y += dy / d * (210 - d) * 0.12 + Math.sin(state.t * 0.7 + e.ph) * 0.5;
+      }
+    } else {
+      e.x += dx / d * sp * dt;
+      e.y += dy / d * sp * dt;
+    }
+    if (d < 26 && P.inv <= 0) {
+      e.stag = 1.4;
+      hitPlayer(1, e);
+      if (state.mode !== 'play') return;
+    }
+  }
+  $('danger').style.opacity = (!state.lit && nearestD < 190) ? (0.25 + 0.45 * (1 - nearestD / 190)).toFixed(2) : 0;
+  if (nearestD < 190 && !state.lit) {
+    hbT -= dt;
+    if (hbT <= 0) { sHeart(); hbT = 1.15; }
+  }
+
+  /* api bergemerlap */
+  if (fire.lit) {
+    crT -= dt;
+    if (crT <= 0) { nz(0.05, 0.1, 1800); crT = 0.3 + Math.random() * 0.4; }
+  }
+
+  /* angin */
+  windT -= dt;
+  if (windT <= 0 && AUD.wind) {
+    AUD.wind.gain.value = 0.04 + 0.03 * Math.sin(state.t * 0.5);
+    windT = 0.5;
+  }
+
+  /* waktu: bertahan sampai 06:00 */
+  if (state.t * RATE >= NIGHT) {
+    if (state.lit) winGame();
+    else gameOver('time');
+    return;
+  }
+
+  /* petunjuk aksi */
+  var n = nearest();
+  var hint = $('hint');
+  if (n && n.label) {
+    hint.textContent = n.label + ' (AKSI / E)';
+    hint.style.display = 'block';
+  } else hint.style.display = 'none';
+}
+
+/* ---------- KAMERA & LOOP ---------- */
+function updCam() {
+  var tx = P.x - VW / 2, ty = P.y - VH / 2;
+  cam.x = WORLD.w <= VW ? (WORLD.w - VW) / 2 : Math.max(0, Math.min(WORLD.w - VW, tx));
+  cam.y = WORLD.h <= VH ? (WORLD.h - VH) / 2 : Math.max(0, Math.min(WORLD.h - VH, ty));
+}
+var lastT = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.05, (ts - lastT) / 1000 || 0.016);
+  lastT = ts;
+  if (state.mode === 'play' && !state.paused) update(dt);
+  updCam();
+  render();
+  if (state.mode === 'play') updHud();
+}
+
+/* ---------- API DEBUG ---------- */
+window.G = {
+  s: state, P: P, enemies: enemies, woods: woods, runes: runes, traps: traps, herbs: herbs,
+  fire: fire, walls: walls,
+  tp: function (x, y) { P.x = x; P.y = y; P.inv = 0; P.stun = 0; },
+  key: function (k, v) { keys[k.toLowerCase()] = !!v; },
+  start: startGame,
+  giveWood: function () { state.wood = 6; updHud(); },
+  solveRune: function (i) { if (!runes[i].solved) { runes[i].solved = true; state.runes++; if (state.runes >= 3) gateOpen = true; updHud(); } },
+  openGate: function () { gateOpen = true; },
+  light: lightFire,
+  time: function (m) { state.t = m / RATE; },
+  hit: function () { P.inv = 0; hitPlayer(1, null); },
+  clearInv: function () { P.inv = 0; },
+  act: doAction,
+  puzzle: openPuzzle,
+  RATE: RATE, NIGHT: NIGHT
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
